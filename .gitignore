@@ -1,0 +1,30 @@
+# Python bytecode & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+build/
+dist/
+*.spec
+
+# Runtime & user data (root and standalone)
+browser_data/
+screenshots/
+browsers/
+config.json
+symbols.txt
+*.log
+test_screenshot.png
+
+# Standalone app generated artifacts (rebuilt via scripts/build_standalone.ps1)
+CSE_Chart_Capture/runtime/
+CSE_Chart_Capture/app/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
