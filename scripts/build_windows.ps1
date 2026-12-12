@@ -43,7 +43,7 @@ $env:PYTHONPATH = $SrcDir
 if ($LASTEXITCODE -ne 0) { throw "Application import test failed." }
 
 Write-Host "[3/6] Installing Playwright Chromium into package folder"
-$BrowserBuildDir = Join-Path $RepoRoot ".build\playwright-browsers"
+$BrowserBuildDir = Join-Path $RepoRoot ".build\browsers"
 New-Item -ItemType Directory -Force -Path $BrowserBuildDir | Out-Null
 $env:PLAYWRIGHT_BROWSERS_PATH = $BrowserBuildDir
 & $Python -m playwright install chromium
