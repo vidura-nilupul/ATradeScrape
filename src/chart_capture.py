@@ -21,7 +21,24 @@ def get_app_dir():
     return here
 
 
-OUTPUT_DIR = os.path.join(get_app_dir(), "screenshots")
+def get_data_dir():
+    """Return a writable per-user data directory, separate from the installed app."""
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+        data_dir = os.path.join(base, "CSE_Chart_Capture")
+    else:
+        data_dir = os.path.join(get_app_dir(), "user_data")
+    os.makedirs(data_dir, exist_ok=True)
+    return data_dir
+
+
+def get_default_output_dir():
+    """Return the user's Pictures folder as the default screenshot destination."""
+    pictures_dir = os.path.join(os.path.expanduser("~"), "Pictures")
+    return os.path.join(pictures_dir, "CSE_Chart_Capture")
+
+
+OUTPUT_DIR = get_default_output_dir()
 
 
 def configure_playwright_browsers_path():
@@ -29,8 +46,11 @@ def configure_playwright_browsers_path():
     Ensures Playwright finds browsers both when frozen (PyInstaller) and in normal Python.
     Checks <app_dir>/browsers first, then %LOCALAPPDATA%/ms-playwright.
     """
-    if os.environ.get("PLAYWRIGHT_BROWSERS_PATH"):
+    configured_path = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+    if configured_path and os.path.isdir(configured_path):
         return
+    if configured_path:
+        os.environ.pop("PLAYWRIGHT_BROWSERS_PATH", None)
 
     app_browsers = os.path.join(get_app_dir(), "browsers")
     if os.path.isdir(app_browsers):
@@ -377,9 +397,9 @@ async def capture_chart(
 # ─────────────────────────────────────────
 async def main():
     configure_playwright_browsers_path()
-    app_dir = get_app_dir()
-    symbols_file = os.path.join(app_dir, "symbols.txt")
-    user_data_dir = os.path.join(app_dir, "browser_data")
+    data_dir = get_data_dir()
+    symbols_file = os.path.join(data_dir, "symbols.txt")
+    user_data_dir = os.path.join(data_dir, "browser_data")
 
     async with async_playwright() as p:
         browser = await login_and_get_context(p, user_data_dir=user_data_dir)
