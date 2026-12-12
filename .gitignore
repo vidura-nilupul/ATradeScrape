@@ -8,8 +8,10 @@ env/
 build/
 dist/
 *.spec
+.build/
+release/
 
-# Runtime & user data (root and standalone)
+# Runtime & user data
 browser_data/
 screenshots/
 browsers/
@@ -18,7 +20,7 @@ symbols.txt
 *.log
 test_screenshot.png
 
-# Standalone app generated artifacts (rebuilt via scripts/build_standalone.ps1)
+# Legacy generated runtime folders
 CSE_Chart_Capture/runtime/
 CSE_Chart_Capture/app/
 
