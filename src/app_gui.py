@@ -25,6 +25,8 @@ from chart_capture import (
     configure_playwright_browsers_path,
     fetch_symbols,
     get_app_dir,
+    get_data_dir,
+    get_default_output_dir,
     launch_browser_context,
 )
 
@@ -42,10 +44,11 @@ class ChartCaptureApp:
         self.root.minsize(680, 540)
 
         self.app_dir = get_app_dir()
-        self.config_path = os.path.join(self.app_dir, "config.json")
-        self.symbols_path = os.path.join(self.app_dir, "symbols.txt")
-        self.user_data_dir = os.path.join(self.app_dir, "browser_data")
-        self.error_log_path = os.path.join(self.app_dir, "execution_errors.log")
+        self.data_dir = get_data_dir()
+        self.config_path = os.path.join(self.data_dir, "config.json")
+        self.symbols_path = os.path.join(self.data_dir, "symbols.txt")
+        self.user_data_dir = os.path.join(self.data_dir, "browser_data")
+        self.error_log_path = os.path.join(self.data_dir, "execution_errors.log")
 
         self.ui_queue: queue.Queue = queue.Queue()
         self.worker_thread: threading.Thread | None = None
@@ -54,9 +57,11 @@ class ChartCaptureApp:
         self.stop_requested = threading.Event()
         self.browser_open = False
         self.capturing = False
+        self._closing = False
 
+        os.makedirs(self.data_dir, exist_ok=True)
         config = self._load_config()
-        default_out = os.path.join(self.app_dir, "screenshots")
+        default_out = get_default_output_dir()
 
         self.output_dir_var = tk.StringVar(value=config.get("output_dir", default_out))
         self.delay_var = tk.StringVar(value=str(config.get("chart_render_delay", CHART_RENDER_DELAY)))
@@ -359,12 +364,26 @@ class ChartCaptureApp:
             self.loop.call_soon_threadsafe(self.ready_event.set)
 
     def _on_close(self) -> None:
+        if self._closing:
+            return
+        self._closing = True
         self.stop_requested.set()
         if self.loop and self.ready_event and not self.ready_event.is_set():
             try:
                 self.loop.call_soon_threadsafe(self.ready_event.set)
             except Exception:
                 pass
+
+        if self.worker_thread and self.worker_thread.is_alive():
+            self._set_status("Shutting down safely — waiting for the current browser step to finish...")
+            self.root.after(200, self._finish_close)
+        else:
+            self._finish_close()
+
+    def _finish_close(self) -> None:
+        if self.worker_thread and self.worker_thread.is_alive():
+            self.root.after(200, self._finish_close)
+            return
         self._save_config()
         self.root.destroy()
 
