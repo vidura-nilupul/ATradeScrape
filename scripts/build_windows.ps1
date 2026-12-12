@@ -43,8 +43,9 @@ $env:PYTHONPATH = $SrcDir
 if ($LASTEXITCODE -ne 0) { throw "Application import test failed." }
 
 Write-Host "[3/6] Installing Playwright Chromium into package folder"
-New-Item -ItemType Directory -Force -Path (Join-Path $AppDir "browsers") | Out-Null
-$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $AppDir "browsers"
+$BrowserBuildDir = Join-Path $RepoRoot ".build\playwright-browsers"
+New-Item -ItemType Directory -Force -Path $BrowserBuildDir | Out-Null
+$env:PLAYWRIGHT_BROWSERS_PATH = $BrowserBuildDir
 & $Python -m playwright install chromium
 if ($LASTEXITCODE -ne 0) { throw "Playwright browser installation failed." }
 
@@ -72,6 +73,9 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed." }
 
 $ExePath = Join-Path $AppDir "CSE_Chart_Capture.exe"
 if (-not (Test-Path $ExePath)) { throw "Executable not found after build." }
+
+# PyInstaller owns and recreates its output directory, so copy Chromium only after it finishes.
+Copy-Item -LiteralPath $BrowserBuildDir -Destination $AppDir -Recurse -Force
 if (-not (Test-Path (Join-Path $AppDir "browsers"))) { throw "Chromium runtime missing from package." }
 
 Write-Host "[6/6] Writing launcher, documentation, archive, and checksums"
